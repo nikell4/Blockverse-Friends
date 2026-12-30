@@ -1,0 +1,125 @@
+/* Keep interaction targets still while their content moves. */
+:root{--ease:cubic-bezier(.2,.78,.2,1);--progress:0;--sidebar:clamp(203px,17.4vw,269px)}
+aside{width:var(--sidebar);position:relative;isolation:isolate;overflow-x:hidden}
+main{scrollbar-gutter:stable;padding-right:calc(var(--pad) - 7px)}
+#navPanel{position:absolute;pointer-events:none;top:0;z-index:-1;border-radius:7px;background:linear-gradient(105deg,#203b2d,#183026);border:1px solid #2d533a}
+#navPanel.mounted{transition:transform .29s var(--ease),height .16s var(--ease)}
+#navPanel:before{content:"";position:absolute;top:50%;left:-1px;transform:translateY(-50%);background:var(--green);height:19px;width:3px;border-radius:2px;box-shadow:0 0 10px #42e66c40}
+.nav.active{background:transparent;border-color:transparent}
+.nav svg,.search svg{transition:color .16s ease}
+.nav:hover svg,.search:focus-within svg{color:var(--green)}
+.nav-progress{width:14px;height:14px;border-radius:50%;background:conic-gradient(var(--green) calc(var(--progress) * 1turn),#91e6ac44 0);mask:radial-gradient(closest-side,transparent 60%,black 68%)}
+.leaving{position:fixed;pointer-events:none;overflow:hidden;z-index:1;contain:paint}
+.leaving .inner{margin:0}
+.leaving *{transition:none!important}
+.tabbar{isolation:isolate;position:relative}
+.tabbar button{position:relative;z-index:1;transition:color .15s}
+.tabbar .on.gliding{background:transparent}
+.tab-track{position:absolute;pointer-events:none;transform-origin:left center;background:#263b30;border-radius:4px}
+.btn,.iconbtn,.stat,.tile,.flat{transition:background-color .17s ease,border-color .18s ease,color .18s ease,box-shadow .2s ease,transform .18s var(--ease),opacity .18s ease}
+.btn:not(:disabled):active,.iconbtn:not(:disabled):active,.tile:active,.stat:active{transform:scale(.98);transition-duration:.08s}
+.btn.play{position:relative;overflow:hidden;isolation:isolate}
+.btn.play:enabled:hover{box-shadow:0 3px #18883a,0 7px 26px #30d46640}
+.btn.play:enabled:active{transform:translateY(2px);box-shadow:none}
+.btn.play:before{content:"";position:absolute;pointer-events:none;top:0;left:0;height:100%;width:66%;background:linear-gradient(100deg,transparent,#f1ffef60,transparent);transform:translateX(-125%) skewX(-15deg)}
+.btn.play:enabled:hover:before{transform:translateX(205%) skewX(-15deg);transition:transform .68s var(--ease)}
+.tile .arrow,.link svg,.stat>svg,.brand .mark,.account>svg,.flat>svg,.tile img{transition:transform .28s var(--ease),color .17s}
+.tile:hover .arrow{transform:translate(2px,-2px)}
+.tile:hover img{transform:translateY(-2px) scale(1.06)}
+.link:hover svg,.stat:hover>svg,.account:hover>svg,.flat:hover>svg{transform:translateX(3px)}
+.brand:hover .mark{transform:translateY(-2px)}
+.tile:hover,.stat:hover{box-shadow:0 5px 13px #080a0d40}
+.motion-setting select{width:175px;flex-shrink:0}
+input,textarea,select{transition:border-color .18s ease,background-color .17s ease}
+.item{transition:border-color .24s ease,background-color .22s ease}
+.item.working{position:relative;overflow:hidden;border-color:#3c8255;background:linear-gradient(105deg,#1d3026,#192322 72%,#1b2824)}
+.btn.working-btn{min-width:118px;color:#85f99d;background:#203e2c;border-color:#386a48;font-variant-numeric:tabular-nums}
+.btn.working-btn:enabled:hover{background:#285036;border-color:#46bb6a;color:#aaffbf}
+.row-progress{position:absolute;bottom:0;left:0;width:100%;height:3px;background:#25382e;pointer-events:none}
+@keyframes spin{to{transform:rotate(1turn)}}
+.working-btn svg,.btn.play.waiting svg,#job:not(.finished) .job-art>svg,.refreshing [data-act="refresh"] svg{animation:spin 1.15s linear infinite;fill:none}
+.btn.play.waiting{opacity:.84}
+
+/* Native dialog handles Escape and focus. Its exit does not delay the next action. */
+dialog{opacity:0;transform:translateY(9px) scale(.985);transition:opacity .15s ease,transform .17s var(--ease),overlay .17s allow-discrete,display .17s allow-discrete}
+dialog[open]{opacity:1;transform:none;transition-duration:.2s,.25s,.25s,.25s}
+dialog:not([open]){pointer-events:none}
+dialog::backdrop{opacity:0;transition:opacity .18s ease,overlay .18s allow-discrete,display .18s allow-discrete}
+dialog[open]::backdrop{opacity:1}
+@starting-style{
+  dialog[open]{opacity:0;transform:translateY(13px) scale(.975)}
+  dialog[open]::backdrop{opacity:0}
+}
+
+/* Shared install progress. The bar advances between real snapshots, never on a timer. */
+main{transition:margin-bottom .24s var(--ease)}
+body:has(#job:not([hidden])) main{margin-bottom:142px;mask-image:linear-gradient(to top,transparent,black 18px)}
+body:has(#job.compact:not([hidden])) main{margin-bottom:82px}
+#job{left:calc(var(--sidebar) + var(--pad));right:var(--pad);margin-inline:auto;width:auto;max-width:1500px;bottom:47px;padding:14px 20px 17px;border-radius:12px;
+  background:radial-gradient(ellipse at 0% 0%,#26423599,transparent 60%),linear-gradient(125deg,#192722,#191f26 75%);
+  border:1px solid #40624f;box-shadow:inset 0 1px #ffffff08,0 10px 48px #020408ad,0 2px 4px #0005;
+  font-variant-numeric:tabular-nums;transition:border-color .22s,padding-block .24s var(--ease)}
+#job.compact{padding-top:9px;padding-bottom:9px}
+#job.compact .progress-track{margin-top:4px;height:3px}
+#job:not([hidden])+#toast{bottom:186px}
+#job.compact:not([hidden])+#toast{bottom:124px}
+#toast{transition:bottom .24s var(--ease)}
+.job-head,.job-buttons,.job-bottom,.stages,.stages span{display:flex;align-items:center}
+.job-head{gap:12px;min-height:36px}
+.job-name{font-size:16px;letter-spacing:-.018em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job-percent{margin-left:auto;font:20px var(--brand);letter-spacing:-.025em;color:var(--green)}
+.job-buttons{gap:3px;margin-left:3px;padding-left:12px;position:relative}
+.job-buttons:before{content:"";position:absolute;left:0;background:#38434b;width:1px;height:19px}
+.job-buttons button{height:30px;width:30px;color:#b3bfcb;border-radius:7px}
+.job-buttons button:enabled:hover{background:#ffffff0c;color:white}
+.job-buttons button[data-act=cancel]:enabled:hover{background:#d563631a;color:#ff9a95}
+.job-buttons svg{transition:transform .28s var(--ease)}
+.compact [data-act=toggleJob] svg{transform:rotate(180deg)}
+.job-art{color:#62e78b;display:grid;place-items:center;flex-shrink:0}
+.job-art,.job-art .art.sm{width:36px;height:36px}
+.job-detail{display:grid;grid-template-rows:1fr;transition:grid-template-rows .24s var(--ease),opacity .22s ease}
+.compact .job-detail{grid-template-rows:0fr;opacity:0}
+.job-bottom{min-height:0;overflow:hidden;justify-content:space-between;gap:8px;font-size:12px;color:#b3bfca}
+.job-bottom>*{margin-top:12px}
+.job-data{font-size:12px}
+.stages{gap:12px}
+.stages span{gap:7px;transition:color .2s;color:#8997a5}
+.stages span+span:before{content:"";width:15px;height:1px;margin-right:5px;background:#3d494d}
+.stages i{display:grid;place-items:center;width:14px;height:14px;border-radius:50%;border:1.5px solid #586570}
+.stages i svg{display:none}
+.stages .current{color:#a3f8b4}
+.stages .current i{border-color:var(--green)}
+.stages .current i:after{content:"";border-radius:50%;height:6px;width:6px;background:var(--green)}
+.stages .complete{color:#c3d3cc}
+.stages .complete i{background:#307648;border-color:transparent}
+.stages .complete svg{display:block;stroke:#bdffcd;stroke-width:3}
+.progress-track{height:6px;border-radius:6px;background:#354046;overflow:hidden;margin-top:13px;transition:margin-top .24s var(--ease),height .24s var(--ease)}
+.progress-track i,.row-progress i{display:block;width:100%;height:100%;border-radius:inherit;transform-origin:left;transform:scaleX(var(--progress));background:linear-gradient(90deg,#32c86b,#68f589);transition:transform .21s linear}
+.progress-track i{position:relative;overflow:hidden}
+.progress-track i:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,#e3ffeb60,transparent 80%);animation:beam 2.35s ease-in-out infinite}
+@keyframes beam{from{transform:translateX(-115%)}to{transform:translateX(115%)}}
+.starting .progress-track i{width:30%;transform:none;animation:scanning 1.6s ease-in-out infinite alternate}
+@keyframes scanning{from{transform:translateX(0)}to{transform:translateX(234%)}}
+.finished .progress-track i:after,.starting .progress-track i:after{display:none}
+#job.cancelled{border-color:#525c69}
+.cancelled .job-art{color:#c7d1df}
+.cancelled .progress-track i{background:#84929b}
+@media(max-width:1030px){
+  .btn.working-btn{min-width:105px}
+  .stages{gap:8px}
+  .stages span+span:before{width:9px;margin:0}
+  #job{padding:13px 16px 15px}
+  .job-data,.stages{font-size:11px}
+}
+@media(max-height:685px){
+  body:has(#job:not([hidden])) main{margin-bottom:114px}
+  body:has(#job.compact:not([hidden])) main{margin-bottom:75px}
+  #job{bottom:40px;padding:9px 15px 11px}
+  .job-bottom>*{margin-top:8px}
+  .progress-track{margin-top:8px}
+}
+[data-motion=off] *,[data-motion=off] *::before,[data-motion=off] *::after,[data-motion=off] dialog::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+[data-motion=off] .starting .progress-track i{width:100%;background:#425a4e}
+[data-motion=off] .btn.play:before{display:none}
+[data-motion=off] :is(.btn,.tile,.flat,.stat,.iconbtn):active,
+[data-motion=off] :is(.brand,.tile,.account,.flat,.stat,.link):hover :is(.arrow,.mark,svg,img){transform:none}
