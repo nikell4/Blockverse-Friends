@@ -38,7 +38,7 @@ Rename-Item -LiteralPath "$bundle\electron.exe" -NewName 'Blockverse Friends.exe
 $editor=(Resolve-Path -LiteralPath $RcEdit).Path
 Push-Location $bundle
 try {
-  & $editor 'Blockverse Friends.exe' --set-icon '..\application\ui\assets\icon.ico' --set-version-string ProductName 'Blockverse Friends' --set-version-string FileDescription 'Blockverse Friends' --set-version-string OriginalFilename 'Blockverse Friends.exe' --set-version-string CompanyName 'Blockverse Friends' --set-file-version '1.8.0.0' --set-product-version '1.8.0.0'
+  & $editor 'Blockverse Friends.exe' --set-icon '..\application\ui\assets\icon.ico' --set-version-string ProductName 'Blockverse Friends' --set-version-string FileDescription 'Blockverse Friends' --set-version-string OriginalFilename 'Blockverse Friends.exe' --set-version-string CompanyName 'Blockverse Friends' --set-file-version '1.8.1.0' --set-product-version '1.8.1.0'
 }finally{Pop-Location}
 if($LASTEXITCODE -ne 0){throw 'Icon/version update failed'}
 $list=Join-Path $target 'remove.nsh'
