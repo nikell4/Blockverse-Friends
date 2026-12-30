@@ -63,7 +63,7 @@ function settingsPage(){
   </div>`
 }
 function aboutPage(){
-  return title()+`<div class="column"><div class="card column"><div class="row">${mark}<div class="stack"><h2>Blockverse Friends</h2><small>Версия 1.8.0 · Windows x64</small></div></div>
+  return title()+`<div class="column"><div class="card column"><div class="row">${mark}<div class="stack"><h2>Blockverse Friends</h2><small>Версия 1.8.1 · Windows x64</small></div></div>
   <p>Независимый лаунчер Minecraft Java Edition для локального профиля и игры с друзьями. Оформление основано на проекте BLOCKVERSE LAUNCHER. Лаунчер не связан с Mojang или Microsoft и не одобрен ими.</p>
   <p>Используйте свою лицензионную копию игры. Игра, Java и сервер загружаются из официальных источников Mojang. Встроенный каталог использует API Modrinth. Это независимая интеграция. За содержимое дополнений отвечают их авторы.</p>
   <div class="row">${link('eula','Лицензионное соглашение Minecraft','external-link')}</div></div>
@@ -113,7 +113,7 @@ async function worldDialog(id){
     <div class="formgrid" style="grid-template-columns:2fr 1fr"><label>Сеть<select name="bind">${opts(choices,w?.bind||'127.0.0.1')}</select></label>
       <label>Порт<input type="number" name="port" required min="1" max="65535" value="${w?.port||25565}"></label>
     </div>
-    <label>Ники друзей<input name="friends" placeholder="Alex_01, Nova_18" value="${esc(w?.friends.join(', '))}" maxlength="340"><small>Ваш ник ${esc(state.player)} добавится автоматически. Регистр букв важен.</small></label>
+    <label>Ники друзей<input name="friends" placeholder="Alex_01, Nova_18" value="${esc(w?.friends.join(', '))}" maxlength="340"><small>Укажите ники из игры. Ваш ник ${esc(state.player)} добавится автоматически. Через Minekube подтверждайте свой вход кнопкой «Это я».</small></label>
     <label class="auto-opt">Адрес для друзей
       <select name="addressMode">${opts({off:'Выключен',minekube:'Постоянный · Minekube',pinggy:'Временный · Pinggy, до 60 минут'},w?.autoShare?(w.provider||'pinggy'):'off')}</select>
       <small>Вход через выбранный сервис открывается при запуске. Minekube сохраняет адрес без часового лимита, загружает Gate (26 МБ) и может показать мир в общем списке. Для Offline есть вход через лобби. Вход друзей подтверждаете вы.</small>

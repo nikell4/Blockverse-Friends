@@ -20,7 +20,7 @@
 .ip-session .ip-address,.target-preview{font:600 16px var(--mono);user-select:text;color:var(--green)}
 .ip-session .ip-target{gap:5px;user-select:text}
 .ip-request,.ip-player{border-top:1px solid #2d493e;padding-top:10px;color:var(--text)}
-.ip-request h3{color:var(--yellow)}
+.ip-request h3,.ip-denied{color:var(--yellow)}
 form[data-kind="ip-open"] .column[hidden]{display:none}
 form[data-kind="ip-open"] .column{gap:12px}
 form[data-kind="ip-open"] input.grow{min-width:0;width:1px;flex:1}

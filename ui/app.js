@@ -48,7 +48,7 @@ function chromeUI(){
   syncMarkup($('.account'),`${avatar()}<span class="stack grow"><b>${esc(state.player)}</b><small>Offline</small></span>${ico('chevron-right',15)}`)
   syncMarkup($('footer'),`<span class="row"><i class="dot"></i>${state.gameStarting?'Запуск Minecraft · '+state.game:state.game?'Игра запущена · '+state.game:'Offline'}</span>
     ${state.host?`<button data-act="worlds">${ico('server',13)} Сервер · ${readyText[state.host.status]}</button>`:''}
-    <span class="end row">${ico('monitor',14)} Windows x64</span><span class="row">${ico('cpu',14)} Friends v1.8.0</span>`)
+    <span class="end row">${ico('monitor',14)} Windows x64</span><span class="row">${ico('cpu',14)} Friends v1.8.1</span>`)
 }
 function tile(act,image,name,desc,eyebrow='',extra='',id=''){
   return `<button class="tile card ${extra}" data-act="${act}" data-id="${esc(id)}">${art(image,eyebrow?'sm':'')}<span class="stack grow">${eyebrow?`<span class="label">${esc(eyebrow)}</span>`:''}<strong>${esc(name)}</strong><small>${esc(desc)}</small></span>${arrow}</button>`
@@ -127,7 +127,7 @@ function worldsPage(){
         <div class="row">${art('crate')}<div class="stack grow"><div class="row"><h2 class="wrap">${esc(w.name)}</h2>${running?tag(readyText[active.status]):tag('Остановлен','grey')}</div>
         <span class="sub">Minecraft ${w.version} · ${w.fabric?'Fabric':'Vanilla'} · ${modeText[w.mode]} · ${diffText[w.difficulty]}</span></div>
         <div class="row">${ib('worldFolder','Открыть папку мира','folder-open',w.id)}${ib('editWorld','Настроить','pencil',w.id,'iconbtn',running)}${ib('removeWorld','Убрать из списка','trash-2',w.id,'iconbtn danger',running)}</div></div>
-        <div class="row"><div class="stack grow"><span class="label">${w.bind==='127.0.0.1'?'На этом ПК':'Адрес в частной сети'}</span><span class="row"><b class="sub" style="font:15px var(--mono);color:var(--blue)">${esc(addr)}</b>${w.bind==='127.0.0.1'?'':ib('copyWorld','Копировать адрес','copy',w.id,'dim')}</span></div>
+        <div class="row"><div class="stack grow"><span class="label">${w.bind==='127.0.0.1'?'Для входа с этого ПК':'Адрес в частной сети'}</span><span class="row"><b class="sub" style="font:15px var(--mono);color:var(--blue)">${esc(addr)}</b>${ib('copyWorld','Копировать адрес для ручного входа','copy',w.id,'dim')}</span></div>
         <div class="row actions">${running?btn('stop','Остановить','square','danger',w.id,active.status==='stopping')+btn('enter','Войти','play','primary filled',w.id,active.status!=='ready'||locked()):btn('host','Запустить сервер','power','primary',w.id,!!active||!!state.busy)}</div></div>
         ${hostPanel(w,running&&active.status==='ready')}
         <p class="sub wrap">Разрешены ники　·　${esc([...new Set([state.player,...w.friends])].join(', '))}</p></div>`

@@ -24,9 +24,10 @@ function directPanel(w,ready,friends){
   const until=auto&&!fixed?new Date(current.until).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):''
   const route=relay?'Цель туннеля':'Адрес для переадресации TCP'
   const rows=current.requests.map(r=>`<div class="ip-request row">
-    <div class="stack grow"><h3>${esc(r.name)} просит войти · 20 с на ответ</h3>
-    <span class="sub wrap">${esc(r.source||'Через туннель')} · Уточните у друга, что он сейчас входит</span></div>
-    <div class="row">${btn('ip-no','Отклонить','','',r.id)}${btn('ip-yes','Впустить','check','primary',r.id)}</div>
+    <div class="stack grow"><h3>${r.owner?'Вход под вашим ником · '+esc(r.name):esc(r.name)+' просит войти'} · 20 с на ответ</h3>
+    <span class="sub wrap">${r.owner?'Подтвердите, только если сами сейчас подключаетесь. В Offline другой игрок может указать ваш ник.':
+      (r.received&&r.received!==r.name?'В игре «'+esc(r.received)+'», в списке «'+esc(r.name)+'». ':esc(r.source||(fixed?'Minekube':'Через туннель'))+' · ')+'Сверьте запрос с другом.'}</span></div>
+    <div class="row">${btn('ip-no','Отклонить','','',r.id)}${r.owner?btn('ip-owner','Это я','shield-check','primary',r.id):btn('ip-yes','Впустить','check','primary',r.id)}</div>
   </div>`).join('')
   const connected=current.players.map(r=>`<div class="row ip-player"><span class="dot"></span><b class="grow">${esc(r.name)}</b>${btn('ip-no','Отключить','','',r.id)}</div>`).join('')
   return `<section class="ip-session column">
@@ -36,15 +37,17 @@ function directPanel(w,ready,friends){
       ${btn('ip-copy','Скопировать','copy','','',!!current.phase)}
       ${btn(auto?'ip-auto-off':'ip-stop',auto?'Отключить':'Закрыть вход','square','danger',w.id)}
     </div>
-    ${fixed?`<div class="sub ip-deadline">${esc(current.phase||'Вставьте адрес в «Сетевая игра» → «Добавить сервер». Он сохранится после перезапуска.')}</div>
-      <details class="offline-entry"><summary>Не получается войти в Offline?</summary>
+    ${rows}
+    ${fixed?`<div class="sub ip-deadline">${esc(current.phase||'Адрес для Minecraft Java '+w.version+'. Для входа под своим ником через Minekube подтвердите запрос «Это я».')}</div>
+      <details class="offline-entry"><summary>Друг играет в Offline или попал в лобби Minekube?</summary>
       <div class="row"><div class="stack grow sub wrap">
-        <span>Вход через <strong>cracked.minekube.net</strong>. В чате лобби введите</span>
+        <span>Вход через <strong>cracked.minekube.net</strong>. Если вы уже в лобби, введите в чат</span>
         <code>${esc(current.offline)}</code></div>
         ${btn('ip-offline','Скопировать шаги','copy','','',!!current.phase)}</div></details>`:
       auto?`<div class="sub ip-deadline">Примерно до ${esc(until)} по вашему времени. Для постоянного адреса отключите Pinggy и включите Minekube.</div>`:
       `<div class="sub row ip-target">${route} · ${esc(current.local)}${ib('ip-local','Скопировать локальный адрес','copy','','dim')}</div>`}
-    ${rows||`<span class="sub">Впускайте только знакомых друзей. На подтверждение каждого входа есть 20 секунд.</span>`}
+    ${!rows&&current.lastDenied?`<span class="sub wrap ip-denied">Последний отказ · ${esc(current.lastDenied.name)}. Сверьте ник в игре со списком для этого мира. Для изменения списка остановите сервер.</span>`:''}
+    ${!rows?`<span class="sub">Впускайте только знакомых друзей. На подтверждение каждого входа есть 20 секунд.</span>`:''}
     ${connected}
   </section>`
 }
@@ -118,7 +121,7 @@ async function directAction(act,id){
   }
   if(act==='ip-copy'||act==='ip-local')return call('directCopy',{local:act==='ip-local'})
   if(act==='ip-offline')return call('directCopy',{offline:true})
-  if(act==='ip-yes'||act==='ip-no')return call('directDecide',{id,allow:act==='ip-yes'})
+  if(['ip-yes','ip-owner','ip-no'].includes(act))return call('directDecide',{id,allow:act!=='ip-no',owner:act==='ip-owner'})
   if(act==='ip-stop'){
     await call('directClose')
     notify('Вход по IP закрыт. Сам сервер продолжает работать.')

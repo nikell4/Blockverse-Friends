@@ -162,7 +162,7 @@ document.addEventListener('submit',async e=>{
 let logFrame=0
 bridge.listen((event,data)=>{
   if(event==='direct-request'){
-    notify('Запрос от '+data.name+' · подтвердите в «Мой сервер» за 20 секунд')
+    if(page!=='worlds')notify(data.owner?'Вход под вашим ником. Проверьте запрос в «Мой сервер».':'Запрос от '+data.name+' · подтвердите в «Мой сервер» за 20 секунд')
     if(page==='worlds')focusRequest()
     return
   }
