@@ -60,17 +60,36 @@ class LauncherWindow{
     this.win=window
     this.hiddenForGame=false
     this.reopened=false
+    this.promptVisible=false
   }
   hideForGame(){
     if(this.win.isDestroyed())return
+    this.promptVisible=false
     this.hiddenForGame=true
     this.win.hide()
   }
-  gameReady(){
-    if(!this.reopened&&!this.hiddenForGame)this.hideForGame()
+  gameReady(pendingLogin=false){
+    if(this.reopened||this.hiddenForGame)return
+    if(pendingLogin){
+      this.hiddenForGame=true
+      this.promptVisible=true
+    }else this.hideForGame()
+  }
+  promptLogin(){
+    if(this.win.isDestroyed())return
+    if(this.hiddenForGame)this.promptVisible=true
+    if(this.win.isMinimized())this.win.restore()
+    if(!this.win.isVisible())this.win.show()
+    this.win.focus()
+  }
+  finishLogin(){
+    if(!this.promptVisible)return
+    this.promptVisible=false
+    if(this.hiddenForGame)this.hideForGame()
   }
   show(){
     if(this.win.isDestroyed())return
+    this.promptVisible=false
     if(this.hiddenForGame)this.reopened=true
     this.hiddenForGame=false
     if(this.win.isMinimized())this.win.restore()
@@ -78,6 +97,7 @@ class LauncherWindow{
     this.win.focus()
   }
   gameEnded(){
+    this.promptVisible=false
     if(!this.win.isDestroyed()&&(this.hiddenForGame||this.win.isMinimized()||!this.win.isVisible()))this.show()
     this.hiddenForGame=false
     this.reopened=false

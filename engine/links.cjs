@@ -47,7 +47,7 @@ function intro(data){
   if(readInt(login,c)!==0)throw bad()
   const size=readInt(login,c)
   if(!size||size>16||c.i+size>login.length)throw bad()
-  return {name:nick(login.subarray(c.i,c.i+size).toString('latin1'))}
+  return {name:nick(login.subarray(c.i,c.i+size).toString('latin1')),nameOffset:c.i}
 }
 function admission(data,name){
   const entry=intro(data)

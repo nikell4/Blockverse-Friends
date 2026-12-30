@@ -71,11 +71,11 @@ class DirectAccess{
     const requests=[],players=[]
     for(const c of a.clients){
       if(!c.name)continue
-      const entry={id:c.id,name:c.name,source:a.mode==='ip'?c.socket.remoteAddress:''}
+      const entry={id:c.id,name:c.name,source:a.mode==='ip'?c.socket.remoteAddress:'',owner:c.owner,received:c.received}
       if(c.waiting)requests.push(entry)
       else if(c.upstream)players.push(entry)
     }
-    return {world:a.host.id,mode:a.mode,provider:a.provider,phase:a.phase,offline:a.offline,share:a.share,local:a.mode==='auto'?null:a.bind+':'+a.port,until:a.until,requests,players}
+    return {world:a.host.id,mode:a.mode,provider:a.provider,phase:a.phase,offline:a.offline,share:a.share,local:a.mode==='auto'?null:a.bind+':'+a.port,until:a.until,requests,players,lastDenied:a.lastDenied}
   }
   async automatic(id){
     const host=this.s.host
@@ -103,6 +103,9 @@ class DirectAccess{
     if(automatic&&!['pinggy','minekube'].includes(provider))throw Error('Неизвестный способ подключения')
     const settings=automatic?{mode:'auto',provider,bind:'127.0.0.1',port:0,controller:new AbortController()}:route(input,world)
     const a={...settings,host,names,clients:new Set(),target:{host:world.bind,port:world.port},attempts:new Map(),recent:[]}
+    // Only the permanent endpoint accepts a separate, explicit owner request.
+    // A local tunnel socket does not identify the person using the owner's name.
+    if(a.provider==='minekube')a.ownerName=this.s.config.player
     this.active=a
     host.addressError=''
     const server=a.server=net.createServer(socket=>this.accept(a,socket))
@@ -173,16 +176,34 @@ class DirectAccess{
       socket.pause()
       socket.off('data',inspect)
       if(login.status)return this.connect(a,c)
-      const name=login.name
-      if(!a.names.has(name))return reject(socket,'Вход не разрешён. Проверьте ник у хозяина сервера.')
+      const received=login.name
+      const owner=received===a.ownerName
+      let name=received
+      if(!owner&&!a.names.has(name)){
+        if(!a.ownerName)return reject(socket,'Вход не разрешён. Проверьте ник у хозяина сервера.')
+        const matches=[...a.names].filter(n=>n.toLowerCase()===received.toLowerCase())
+        if(matches.length!==1){
+          // Never reveal the owner's name or the whitelist to an unknown client.
+          if(!a.lastDenied||Date.now()-a.lastDenied.at>=1500){
+            a.lastDenied={name:received,at:Date.now()}
+            this.s.changed()
+          }
+          return reject(socket,'Вход не разрешён. Сервер получил ник «'+received+'». Проверьте написание и список ников у хозяина.')
+        }
+        // Validated ASCII names differ only in case. Use the exact whitelisted
+        // spelling for the offline profile, preserving frame lengths and all other bytes.
+        name=matches[0]
+        c.data.write(name,login.nameOffset,name.length,'ascii')
+      }
       if([...a.clients].some(other=>other.name===name))return reject(socket,'Вход с этим ником уже запрошен или выполнен.')
       if((a.attempts.get(name)||0)>Date.now()-5000)return reject(socket,'Подождите несколько секунд и попробуйте снова.')
       a.attempts.set(name,Date.now())
-      c.name=name;c.waiting=true
+      c.name=name;c.waiting=true;c.owner=owner;c.received=received
+      if(a.lastDenied?.name===received)a.lastDenied=null
       socket.setTimeout(0)
       c.timer=setTimeout(()=>this.deny(c,'Хозяин не успел подтвердить вход. Попробуйте ещё раз.'),20000)
       this.s.changed()
-      this.s.notify('direct-request',{name})
+      this.s.notify('direct-request',{name,owner,received,id:c.id})
     }
     socket.on('data',inspect)
   }
@@ -193,12 +214,13 @@ class DirectAccess{
     reject(c.socket,reason)
     this.s.changed()
   }
-  decide({id,allow}){
+  decide({id,allow,owner=false}){
     const a=this.active
     if(!a||!this.current(a))throw Error('Вход по IP отключён')
     const c=[...a.clients].find(item=>item.id===id&&item.name)
     if(!c||c.socket.destroyed)throw Error('Запрос уже закрыт. Попросите друга войти снова.')
     if(allow===true&&c.waiting){
+      if(c.owner!==(owner===true))throw Error('Для входа владельца используйте кнопку «Это я» в своём запросе.')
       this.connect(a,c)
       this.s.changed()
     }else if(allow===false){

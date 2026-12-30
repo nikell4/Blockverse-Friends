@@ -96,7 +96,7 @@ function launchArgs(info,name,ram,address){
     auth_player_name:nick(name),auth_uuid:uuid(name).replaceAll('-',''),auth_access_token:'0',
     clientid:'',auth_xuid:'',user_type:'legacy',version_type:'release',version_name:m.id,
     game_directory:cwd,assets_root:path.join(root,'assets'),assets_index_name:m.assetIndex.id,
-    launcher_name:'BlockverseFriends',launcher_version:'1.8.0',natives_directory:path.join(cwd,'natives'),
+    launcher_name:'BlockverseFriends',launcher_version:'1.8.1',natives_directory:path.join(cwd,'natives'),
     library_directory:info.libDir||path.join(root,'libraries'),classpath_separator:';',
     quickPlayMultiplayer:address,classpath:classpath.join(';')
   }
