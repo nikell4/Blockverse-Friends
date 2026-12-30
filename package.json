@@ -1,7 +1,7 @@
 {
   "name": "blockverse-friends",
   "productName": "Blockverse Friends",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Независимый лаунчер Minecraft Java Edition для игры с друзьями",
   "private": true,
   "main": "main.cjs",

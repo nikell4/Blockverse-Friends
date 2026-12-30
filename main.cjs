@@ -18,17 +18,27 @@ app.setAppUserModelId('studio.blockverse.friends')
 let win,launcher,session,links,quitting=false
 const emit=(type,data)=>{
   if(!win||win.isDestroyed())return
-  if(type==='state')links?.prune()
+  if(type==='state'){
+    links?.prune()
+    if(!data.direct?.requests?.length)launcher?.finishLogin()
+  }
+  if(type==='direct-request'&&session?.direct.view?.provider==='minekube'){
+    if(!win.isVisible()||win.isMinimized())launcher.promptLogin()
+    win.webContents.send('update','direct-focus')
+  }
   if(type==='direct-request'&&(!win.isVisible()||win.isMinimized()||!win.isFocused())&&Notification?.isSupported()){
-    const alert=new Notification({title:'Запрос на вход в Minecraft',body:data.name+' хочет войти. Подтвердите запрос в «Мой сервер» в течение 20 секунд.'})
+    const alert=new Notification({title:'Запрос на вход в Minecraft',body:data.owner?'Вход под вашим ником. Подтвердите только собственную попытку.':data.name+' хочет войти. Подтвердите запрос в «Мой сервер» в течение 20 секунд.'})
     alert.on('click',()=>{
-      if(win.isDestroyed())return
+      if(win.isDestroyed()||!session.direct.view?.requests.some(r=>r.id===data.id))return
       launcher.show()
       win.webContents.send('update','direct-focus')
     })
     alert.show()
   }
-  if(type==='game-ready')return launcher.gameReady()
+  if(type==='game-ready'){
+    const direct=session.direct.view
+    return launcher.gameReady(direct?.provider==='minekube'&&direct.requests.length>0)
+  }
   if(type==='game-ended')return launcher.gameEnded()
   if(type==='progress')win.setProgressBar(data.percent/100)
   if(type==='job-end')win.setProgressBar(-1)
@@ -55,7 +65,8 @@ async function action(name,p={}){
       if(!active?.share||active.phase||p.local&&!active.local)throw Error('Дождитесь получения адреса')
       if(p.offline){
         if(active.provider!=='minekube'||!active.offline)throw Error('Сначала включите постоянный адрес')
-        clipboard.writeText('Minecraft Java · Offline\n1. Открой «Сетевая игра» → «Прямое подключение» и введи cracked.minekube.net\n2. В лобби введи в чат команду\n'+active.offline+'\n3. Дождись подтверждения от хозяина мира.')
+        const world=byId(c.worlds,active.world)
+        clipboard.writeText('Minecraft Java '+world.version+(world.fabric?' · Fabric':'')+' · Offline\n1. Запусти игру под своим ником из списка друзей.\n2. Открой «Сетевая игра» → «Прямое подключение» и введи cracked.minekube.net\n3. В лобби введи в чат команду\n'+active.offline+'\n4. Попроси хозяина подтвердить вход в течение 20 секунд.')
         s.toast('Инструкция для Offline скопирована')
         return
       }
