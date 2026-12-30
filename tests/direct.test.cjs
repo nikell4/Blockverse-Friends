@@ -152,3 +152,85 @@ test('a server crash closes the entry and active guest sockets', {timeout:7000},
   await closed
   assert(!s.host);assert(!s.direct.view)
 })
+
+async function permanent(t,extra=[]){
+  const f=await fixture(t,false)
+  const {s,events,args}=f
+  const world=s.config.worlds[0]
+  world.provider='minekube'
+  world.friends.push(...extra)
+  let port
+  s.direct.openPermanent=async(root,server)=>{
+    port=server.address().port
+    return {share:'test.play.minekube.net',offline:'/browser join test'}
+  }
+  await s.direct.start({id:args.id},true)
+  async function send(name,expected=true){
+    const c=net.createConnection(port,'127.0.0.1')
+    t.after(()=>c.destroy())
+    await once(c,'connect')
+    const response=expected?once(events,'direct-request'):once(c,'data')
+    const packet=login(name)
+    // Minecraft Java 1.21.1 protocol 767, a fragmented Login Start and trailing bytes.
+    packet[2]=0xff;packet[3]=0x05
+    c.write(packet.subarray(0,13))
+    await delay(5)
+    c.write(Buffer.concat([packet.subarray(13),Buffer.from([1,3])]))
+    const [data]=await response
+    return {c,data,packet}
+  }
+  return {...f,send}
+}
+test('Minekube manual owner login needs its own explicit decision before any byte reaches Java',{timeout:6000},async t=>{
+  const {s,send,incoming}=await permanent(t)
+  const {c,data,packet}=await send('Player')
+  assert.equal(data.owner,true)
+  assert.equal(s.direct.view.requests[0].owner,true)
+  assert.equal(incoming.length,0)
+  assert.throws(()=>s.direct.decide({id:data.id,allow:true}),/Это я/)
+  assert.equal(incoming.length,0)
+  const reply=once(c,'data')
+  s.direct.decide({id:data.id,allow:true,owner:true})
+  assert.deepEqual((await reply)[0],Buffer.concat([packet,Buffer.from([1,3])]))
+  assert.equal(s.direct.view.players[0].name,'Player')
+  assert.match((await send('Player',false)).data.toString(),/уже/)
+  assert.equal(incoming.length,1)
+})
+test('Minekube will not open the owner profile on a denial, stale approval or owner case variant',{timeout:6000},async t=>{
+  const {s,send,incoming}=await permanent(t)
+  const {c,data}=await send('Player')
+  const denied=once(c,'data')
+  s.direct.decide({id:data.id,allow:false})
+  assert.match((await denied)[0].toString(),/отклонил/)
+  assert.throws(()=>s.direct.decide({id:data.id,allow:true,owner:true}))
+  assert.match((await send('player',false)).data.toString(),/не разрешён/)
+  assert.equal(incoming.length,0)
+})
+test('Minekube matches a unique friend case variant and preserves the rest of the login stream',{timeout:6000},async t=>{
+  const {s,send,incoming}=await permanent(t)
+  const {c,data,packet}=await send('aLeX')
+  assert.equal(data.owner,false)
+  assert.equal(data.name,'Alex')
+  assert.equal(data.received,'aLeX')
+  assert.equal(incoming.length,0)
+  assert.match((await send('Alex',false)).data.toString(),/уже/)
+  assert.throws(()=>s.direct.decide({id:data.id,allow:true,owner:true}))
+  const reply=once(c,'data')
+  s.direct.decide({id:data.id,allow:true})
+  const expected=Buffer.from(packet)
+  expected.write('Alex',12,4,'ascii')
+  assert.deepEqual((await reply)[0],Buffer.concat([expected,Buffer.from([1,3])]))
+  assert.equal(incoming.length,1)
+})
+test('Minekube rejects unknown and ambiguous names without disclosing the list',{timeout:6000},async t=>{
+  const {s,send,incoming}=await permanent(t,['ALEX'])
+  for(const name of ['Unlisted','alex']){
+    const {data}=await send(name,false)
+    assert(data.toString().includes(name))
+    assert.doesNotMatch(data.toString(),/Player|Alex|Steve/)
+    assert.equal(s.direct.view.lastDenied.name,name)
+    assert.equal(s.direct.view.requests.length,0)
+    s.direct.active.lastDenied.at-=2000
+  }
+  assert.equal(incoming.length,0)
+})
